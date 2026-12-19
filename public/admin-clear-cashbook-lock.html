@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - Clear Cashbook Lock</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 420px; margin: 40px auto; padding: 16px; }
+        input, button { box-sizing: border-box; width: 100%; padding: 11px; margin: 8px 0; }
+        button { cursor: pointer; }
+        #message { margin-top: 12px; white-space: pre-wrap; }
+        .warning { color: #9a3412; }
+    </style>
+</head>
+<body>
+    <h2>Admin: Clear Cashbook Lock</h2>
+    <p class="warning">Use this only if the cash book is genuinely stuck. Clearing the lock lets another device open it.</p>
+
+    <form id="loginForm">
+        <label for="password">Admin password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button type="submit">Admin Login</button>
+    </form>
+
+    <section id="clearSection" hidden>
+        <p>Admin login successful.</p>
+        <button id="clearButton" type="button">Release All Cashbook Locks</button>
+    </section>
+
+    <div id="message" role="status" aria-live="polite"></div>
+
+    <script>
+        const message = document.getElementById("message");
+        const loginForm = document.getElementById("loginForm");
+        const clearSection = document.getElementById("clearSection");
+        const clearButton = document.getElementById("clearButton");
+
+        loginForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            message.textContent = "Checking admin password...";
+
+            try {
+                const response = await fetch("/admin-login", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        password: document.getElementById("password").value
+                    })
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    clearSection.hidden = false;
+                    message.textContent = "Admin login successful.";
+                    document.getElementById("password").value = "";
+                } else {
+                    clearSection.hidden = true;
+                    message.textContent = result.message || "Invalid admin password.";
+                }
+            } catch (error) {
+                message.textContent = "Login failed. Check the server connection.";
+            }
+        });
+
+        clearButton.addEventListener("click", async () => {
+            if (!confirm("Release the current cashbook lock? Another device may open the cash book immediately. Continue?")) {
+                return;
+            }
+
+            clearButton.disabled = true;
+            message.textContent = "Releasing cashbook lock...";
+
+            try {
+                const response = await fetch("/admin-clear-cashbook-lock", {
+                    method: "POST",
+                    credentials: "same-origin"
+                });
+                const result = await response.json();
+
+                if (response.ok && result.success) {
+                    message.textContent = "Cashbook lock released successfully.";
+                } else {
+                    message.textContent = result.message || "Unable to release lock. Please log in again.";
+                }
+            } catch (error) {
+                message.textContent = "Request failed. Check the server connection.";
+            } finally {
+                clearButton.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
