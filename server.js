@@ -507,6 +507,38 @@ function checkAdmin(req, res, next) {
 
 }
 
+
+/* =========================================
+   ADMIN: RELEASE CASHBOOK LOCK
+========================================= */
+
+app.post("/admin-clear-cashbook-lock", checkAdmin, (req, res) => {
+    try {
+        cashbookLock.lockId = null;
+        cashbookLock.openedAt = null;
+
+        console.log(
+            "Cashbook lock released by administrator:",
+            new Date().toLocaleString("en-IN", {
+                timeZone: "Asia/Kolkata"
+            })
+        );
+
+        res.json({
+            success: true,
+            message: "Cashbook lock released successfully."
+        });
+    } catch (err) {
+        console.error(err);
+
+        res.status(500).json({
+            success: false,
+            message: "Unable to release cashbook lock."
+        });
+    }
+});
+
+
 app.get('/admin-check', (req, res) => {
 
     res.json({
